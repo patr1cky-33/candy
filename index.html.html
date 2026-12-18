@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chemical Chameleon</title>
+<style>
+body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:#f4f6fb;color:#111;font-size:17px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#1b1f3b;color:#fff;padding:10px 14px;gap:8px}
+h1{font-size:20px;margin:0}.lang button{padding:8px 12px;font-size:15px;border:2px solid #fff;background:#1b1f3b;color:#fff;border-radius:8px;cursor:pointer}.lang button.on{background:#ffd23f;color:#000}
+main{max-width:1000px;margin:auto;padding:10px}.card{background:#fff;border:2px solid #1b1f3b;border-radius:12px;padding:12px;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}.ctl button{flex:1;min-width:110px;padding:16px;font-size:19px;font-weight:bold;border:3px solid #1b1f3b;border-radius:12px;background:#ffd23f;cursor:pointer}
+.ctl button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+canvas{width:100%;background:#fff;border-radius:8px}.stage{font-size:22px;font-weight:bold;text-align:center}
+.irr{background:#fff3cd;border-color:#b45309}.safe{background:#ffe5e5;border-color:#b00020}small{color:#333}
+</style></head><body>
+<header><h1 id="t_title"></h1><div class="lang"><button data-l="en">EN</button> <button data-l="ko">한국어</button> <button data-l="sw">Kiswahili</button></div></header>
+<main>
+<div class="card ctl"><button id="bStart"></button><button id="bPause"></button><button id="bReset"></button><button id="bShake"></button></div>
+<div class="grid">
+<div class="card"><canvas id="flask" width="400" height="330"></canvas><div class="stage" id="stage"></div></div>
+<div class="card"><canvas id="mol" width="400" height="330"></canvas><label><input type="checkbox" id="fm"> <span id="t_fm"></span></label>
+<div id="oxs"></div></div></div>
+<div class="card"><b id="t_graph"></b><canvas id="graph" width="900" height="260"></canvas><div id="legend"></div></div>
+<div class="card irr"><b id="t_irr"></b><p id="t_irrp"></p></div>
+<div class="card"><b id="t_exh"></b><p id="t_ex"></p><p>MnO₄⁻ + e⁻ → MnO₄²⁻<br>MnO₄²⁻ + 2H₂O + 2e⁻ → MnO₂ + 4OH⁻</p><small id="t_note"></small></div>
+<div class="card safe"><b id="t_sf"></b></div>
+<small id="t_teach"></small>
+</main>
+<script>
+const T={en:{title:"Chemical Chameleon",Start:"Start",Pause:"Pause",Resume:"Resume",Reset:"Reset",Shake:"Shake",stages:["Purple","Blue","Green","Yellow"],sugar:"Sugar (glucose)",fm:"Show formula",graph:"Ion proportions over time",irr:"Irreversible",
+irrp:"Sugar is used up (oxidised) and manganese (Mn) only gets reduced. So the colour never goes back to purple. Shaking only helps the candy dissolve faster; it does not bring purple back. (Bringing a colour back by shaking is a different experiment: the methylene blue bottle.)",
+exh:"What is happening?",ex:"Electrons (e⁻) move from sugar to Mn. Each electron added lowers the oxidation state of Mn: +7 (purple) → +6 (green) → +4 (yellow, tiny MnO₂ particles floating in the liquid, not a brown solid).",
+note:"Blue = a mix of purple (+7) and green (+6) ions together. Some sources say MnO₄³⁻ (+5) is involved.",
+sf:"⚠ Safety: KMnO₄ and NaOH are hazardous. The real experiment needs teacher supervision, gloves and goggles.",teach:"Please check scientific terms (oxidation/reduction) with your local chemistry teacher.",ox:"Mn oxidation state",ready:"Press Start"},
+ko:{title:"화학 카멜레온",Start:"시작",Pause:"일시정지",Resume:"계속",Reset:"처음부터",Shake:"흔들기",stages:["보라색","파란색","초록색","노란색"],sugar:"설탕 (포도당)",fm:"화학식 보기",graph:"시간에 따른 이온 비율",irr:"되돌릴 수 없음",
+irrp:"설탕은 다 쓰여(산화되어) 없어지고 망가니즈(Mn)는 환원만 됩니다. 그래서 색은 다시 보라색으로 돌아오지 않습니다. 흔들기는 사탕이 더 빨리 녹게 할 뿐 보라색을 되돌리지 못합니다. (흔들어서 색이 돌아오는 것은 다른 실험인 메틸렌 블루 병입니다.)",
+exh:"무슨 일이 일어날까요?",ex:"전자(e⁻)가 설탕에서 Mn으로 이동합니다. 전자를 받을수록 Mn의 산화수가 낮아집니다: +7(보라) → +6(초록) → +4(노랑, 액체에 떠 있는 작은 MnO₂ 입자이며 갈색 침전이 아님).",
+note:"파란색 = 보라색(+7)과 초록색(+6) 이온이 섞인 것입니다. 일부 자료는 MnO₄³⁻(+5)도 언급합니다.",
+sf:"⚠ 안전: KMnO₄와 NaOH는 위험합니다. 실제 실험은 교사 감독, 장갑, 보안경이 필요합니다.",teach:"과학 용어(산화/환원)는 현지 화학 교사와 확인하세요.",ox:"Mn 산화수",ready:"시작을 누르세요"},
+sw:{title:"Kinyonga wa Kemikali",Start:"Anza",Pause:"Simamisha",Resume:"Endelea",Reset:"Anza upya",Shake:"Tikisa",stages:["Zambarau","Buluu","Kijani","Njano"],sugar:"Sukari (glukosi)",fm:"Onyesha fomula",graph:"Uwiano wa ioni kwa muda",irr:"Haiwezi kurudi nyuma",
+irrp:"Sukari inatumika yote (inaoksidishwa) na manganizi (Mn) inapunguzwa tu. Kwa hiyo rangi hairudi kuwa zambarau. Kutikisa huyeyusha pipi haraka tu; hakurudishi zambarau. (Kurudisha rangi kwa kutikisa ni jaribio jingine: chupa ya methylene blue.)",
+exh:"Nini kinatokea?",ex:"Elektroni (e⁻) huhama kutoka sukari kwenda Mn. Kila elektroni inayoongezwa hupunguza hali ya oksidi ya Mn: +7 (zambarau) → +6 (kijani) → +4 (njano, chembe ndogo za MnO₂ zinazoelea kwenye kimiminika, si mchanga wa kahawia).",
+note:"Buluu = mchanganyiko wa ioni za zambarau (+7) na kijani (+6). Vyanzo vingine vinataja MnO₄³⁻ (+5).",
+sf:"⚠ Usalama: KMnO₄ na NaOH ni hatari. Jaribio halisi linahitaji usimamizi wa mwalimu, glavu na miwani ya kinga.",teach:"Tafadhali thibitisha istilahi za kisayansi (oksidishaji/upunguzaji) na mwalimu wako wa kemia.",ox:"Hali ya oksidi ya Mn",ready:"Bonyeza Anza"}};
+let L='en',run=false,paused=false,p=0,shake=0,hist=[],last=0;const DUR=75;
+const $=id=>document.getElementById(id);
+const cols=['#7a0bc0','#2a4fd6','#1fa34a','#e8c81a'];
+function frac(p){ // p 0..1 progress
+ let a,b,c;if(p<.5){b=p/.5;a=1-b;c=0}else{c=(p-.5)/.5;b=1-c;a=0}
+ // smooth: purple->green via mix, then MnO2
+ const pu=Math.max(0,1-p/.5)**1,gr=p<.5?p/.5:1-(p-.5)/.5*1,y=p<.5?0:(p-.5)/.5;
+ return[pu,Math.max(0,gr),y]}
+function sm(x){return x*x*(3-2*x)}
+function f(p){const q=Math.min(1,Math.max(0,p));return[Math.max(0,1-q*2),q<.5?q*2:Math.max(0,1-(q-.5)*2*.0)*(1-sm((q-.5)*2)),sm(Math.max(0,(q-.5)*2))].map((v,i)=>v)}
+function ions(q){let pu=Math.max(0,1-q/.45),y=Math.max(0,(q-.45)/.55);y=sm(Math.min(1,y));let g=1-pu-y;return[pu,Math.max(0,g),y]}
+function mix(q){const s=ions(q);const c=[[122,11,192],[31,163,74],[232,200,26]];
+ // blue emerges from purple+green blend
+ let r=0,g=0,b=0;s.forEach((v,i)=>{r+=v*c[i][0];g+=v*c[i][1];b+=v*c[i][2]});
+ const bl=4*s[0]*s[1];r=r*(1-bl*.8)+42*bl*.8;g=g*(1-bl*.8)+79*bl*.8;b=b*(1-bl*.8)+214*bl*.8;return[r|0,g|0,b|0]}
+function stageIdx(q){const s=ions(q);if(s[2]>.5)return 3;if(s[0]>.7)return 0;if(s[1]>.6&&s[0]<.25)return 2;return 1}
+function setLang(l){L=l;document.documentElement.lang=l;const t=T[l];
+ document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l==l));
+ $('t_title').textContent=t.title;$('bStart').textContent=t.Start;$('bReset').textContent=t.Reset;$('bShake').textContent=t.Shake;
+ $('bPause').textContent=paused?t.Resume:t.Pause;$('t_fm').textContent=t.fm;$('t_graph').textContent=t.graph;$('t_irr').textContent='🔒 '+t.irr;$('t_irrp').textContent=t.irrp;
+ $('t_exh').textContent=t.exh;$('t_ex').textContent=t.ex;$('t_note').textContent=t.note;$('t_sf').textContent=t.sf;$('t_teach').textContent=t.teach;
+ $('legend').innerHTML='<span style="color:#7a0bc0">■ MnO₄⁻ (+7)</span> &nbsp; <span style="color:#1fa34a">■ MnO₄²⁻ (+6)</span> &nbsp; <span style="color:#b89a00">■ MnO₂ (+4)</span>';draw()}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+$('fm').onchange=()=>draw();
+$('bStart').onclick=()=>{if(!run&&p<1){run=true;paused=false;last=performance.now();$('bPause').textContent=T[L].Pause;loop()}};
+$('bPause').onclick=()=>{if(!run&&!paused)return;paused=!paused;if(!paused){last=performance.now();if(!run){run=true;loop()}}else run=false;$('bPause').textContent=paused?T[L].Resume:T[L].Pause;draw()};
+$('bReset').onclick=()=>{run=false;paused=false;p=0;shake=0;hist=[];$('bPause').textContent=T[L].Pause;draw()};
+$('bShake').onclick=()=>{shake=4};
+let eStart=0;
+function loop(){if(!run)return;const n=performance.now(),dt=Math.min(.1,(n-last)/1000);last=n;
+ let k=1;if(shake>0){k=1.8;shake-=dt}
+ p=Math.min(1,p+dt*k/DUR);hist.push([p,...ions(p)]);if(p>=1){run=false}
+ draw(dt);if(run)requestAnimationFrame(loop)}
+let et=0;
+function draw(){const q=p,t=T[L],c=mix(q);
+ let x=$('flask').getContext('2d');x.clearRect(0,0,400,330);
+ const sh=shake>0&&run?Math.sin(performance.now()/40)*4:0;x.save();x.translate(200+sh,0);
+ x.beginPath();x.moveTo(-30,20);x.lineTo(-30,110);x.lineTo(-130,290);x.quadraticCurveTo(-140,315,-110,315);x.lineTo(110,315);x.quadraticCurveTo(140,315,130,290);x.lineTo(30,110);x.lineTo(30,20);
+ const path=new Path2D();x.save();x.clip();x.fillStyle='rgb('+c+')';x.fillRect(-150,150,300,180);
+ if(q>.5){x.fillStyle='rgba(255,240,120,'+.35*(q-.5)*2+')';for(let i=0;i<40;i++){x.beginPath();x.arc(((i*97)%240)-120+Math.sin(performance.now()/700+i)*6,170+(i*53)%140,3,0,7);x.fill()}}
+ if(q<.9){x.fillStyle='#fff';x.globalAlpha=1-q;x.fillRect(-18+0,290-(1-sugarLeft())*0,36,0);x.globalAlpha=1;
+  const s=1-Math.min(1,q/.9);x.fillStyle='#f5e9d0';x.fillRect(-35*s-1,296,70*s+2,18*s)}
+ x.restore();x.lineWidth=5;x.strokeStyle='#1b1f3b';x.stroke();x.restore();
+ $('stage').textContent=(p==0&&!run)?t.ready:t.stages[stageIdx(q)];$('stage').style.color=p==0?'#111':cols[stageIdx(q)];
+ // molecule
+ const m=$('mol').getContext('2d');m.clearRect(0,0,400,330);m.font='bold 15px Arial';m.textAlign='center';
+ m.strokeStyle='#8a5a00';m.fillStyle='#fde8b0';m.lineWidth=3;m.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i+Math.PI/6;m.lineTo(70+40*Math.cos(a),110+40*Math.sin(a))}m.closePath();m.fill();m.stroke();
+ m.fillStyle='#000';m.fillText(t.sugar,70,180);if($('fm').checked)m.fillText('C₆H₁₂O₆',70,70-8);
+ const s=ions(q),names=[['MnO₄⁻','+7',cols[0]],['MnO₄²⁻','+6',cols[2]],['MnO₂','+4','#b89a00']];
+ names.forEach((n,i)=>{const y=60+i*85;m.fillStyle=n[2];m.beginPath();m.arc(330,y+20,26,0,7);m.fill();m.fillStyle='#000';m.fillText(n[0]+' ('+n[1]+')',330,y+68);m.globalAlpha=.25+.75*s[i];m.fillStyle='#fff';m.font='bold 13px Arial';m.fillText(Math.round(s[i]*100)+'%',330,y+25);m.globalAlpha=1;m.font='bold 15px Arial'});
+ if(run||paused||p>0&&p<1){for(let i=0;i<3;i++){const ph=((performance.now()/1200+i/3)%1);const ty=60+Math.min(2,Math.floor(p*2.2))*85+20;
+  const px=110+(300-110)*ph,py=110+(ty-110)*ph;m.fillStyle='#e00000';m.beginPath();m.arc(px,py,9,0,7);m.fill();m.fillStyle='#fff';m.font='bold 10px Arial';m.fillText('e⁻',px,py+4);m.font='bold 15px Arial'}}
+ $('oxs').innerHTML='<b>'+t.ox+':</b> '+(s[2]>.5?'+4':s[1]>.5?'+6':s[0]>.5?'+7':'+7/+6')+' &nbsp; <small>MnO₄⁻ (+7) → MnO₄²⁻ (+6) → MnO₂ (+4)</small>';
+ // graph
+ const g=$('graph').getContext('2d');g.clearRect(0,0,900,260);g.strokeStyle='#999';g.lineWidth=1;g.font='13px Arial';g.fillStyle='#333';
+ for(let i=0;i<=4;i++){const y=230-i*50;g.beginPath();g.moveTo(50,y);g.lineTo(880,y);g.stroke();g.fillText(i*25+'%',8,y+4)}
+ g.fillText('t →',860,252);
+ [[1,cols[0]],[2,cols[2]],[3,'#d4b000']].forEach(([k,col])=>{g.strokeStyle=col;g.lineWidth=4;g.beginPath();hist.forEach((h,i)=>{const X=50+h[0]*830,Y=230-h[k]*200;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()})}
+function sugarLeft(){return 1}
+function anim(){if(!run)draw();requestAnimationFrame(anim)}
+setLang('en');anim();
+</script></body></html>
